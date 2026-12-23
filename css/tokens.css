@@ -1,0 +1,203 @@
+/* ==========================================================================
+   MAGARI. HUB — DESIGN TOKENS & BASE RESET
+   ========================================================================== */
+
+:root {
+  /* Surfaces & Canvas */
+  --bg-canvas: #050507;
+  --bg-elevated: #0b0b10;
+  --bg-card: rgba(16, 16, 22, 0.84);
+  --bg-card-solid: #101016;
+  --bg-card-hover: rgba(24, 24, 33, 0.92);
+  --bg-input: rgba(255, 255, 255, 0.035);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.075);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-neon: rgba(255, 31, 160, 0.45);
+
+  /* Typography Colors */
+  --text-primary: #f5f4f0;
+  --text-secondary: #9898a6;
+  --text-muted: #626270;
+
+  /* Brand Accent — MAGARI. Neon Fuchsia */
+  --neon: #ff1fa0;
+  --neon-hover: #ff47b3;
+  --neon-soft: rgba(255, 31, 160, 0.14);
+  --neon-glow: 0 0 26px rgba(255, 31, 160, 0.34);
+  --neon-glow-sm: 0 0 14px rgba(255, 31, 160, 0.28);
+
+  /* Semantic Colors (Sobri & Leggibili) */
+  --income: #22d39a;
+  --income-soft: rgba(34, 211, 154, 0.12);
+  --danger: #ff4d6d;
+  --danger-soft: rgba(255, 77, 109, 0.14);
+  --warning: #f5a524;
+  --warning-soft: rgba(245, 165, 36, 0.14);
+  --info: #6ea8fe;
+  --info-soft: rgba(110, 168, 254, 0.14);
+
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion Physics */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-snappy: cubic-bezier(0.2, 0.9, 0.3, 1.15);
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+
+  /* Layout Dimensions */
+  --sidebar-w: 248px;
+  --topbar-h: 64px;
+  --bottom-nav-h: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+body.no-scroll {
+  overflow: hidden;
+}
+
+/* Privacy Mode Global Blur */
+body.privacy-mode .sensitive-amount {
+  filter: blur(9px);
+  user-select: none;
+  pointer-events: none;
+  transition: filter 0.28s var(--ease-out);
+}
+
+.sensitive-amount {
+  transition: filter 0.28s var(--ease-out);
+}
+
+/* Typography Utilities */
+.h1 {
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+
+.h2 {
+  font-size: clamp(1.3rem, 2.2vw, 1.65rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.18;
+}
+
+.h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.text-muted {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.text-income { color: var(--income); }
+.text-danger { color: var(--danger); }
+.text-warning { color: var(--warning); }
+.text-neon { color: var(--neon); }
+
+.is-hidden {
+  display: none !important;
+}
+
+/* Ambient Subtle Glow Background */
+.ambient-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ambient-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.14;
+}
+
+.ambient-orb--primary {
+  width: 460px;
+  height: 460px;
+  background: var(--neon);
+  top: -180px;
+  right: -120px;
+}
+
+.ambient-orb--secondary {
+  width: 380px;
+  height: 380px;
+  background: #5b1fff;
+  bottom: -160px;
+  left: -140px;
+  opacity: 0.08;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>MAGARI. HUB</title>
+
+  <!-- PWA & Mobile Native Meta -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MAGARI." />
+  <link rel="icon" type="image/png" href="assets/icon-square.png" />
+  <link rel="apple-touch-icon" href="assets/icon-square.png" />
+
+  <!-- Modernist Typography: Inter + JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+</head>
+<body>
+
+  <!-- AMBIENT NEON BACKGROUND GLOW -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb ambient-orb--primary"></div>
+    <div class="ambient-orb ambient-orb--secondary"></div>
+  </div>
+
+  <!-- =========================================================
+       BRAND LOADER: MAGARI. NEON PERSPECTIVE SQUARE
+       ========================================================= -->
+  <div id="brand-loader" class="brand-loader is-hidden" role="status" aria-live="polite">
+    <div class="brand-loader__inner">
+      <svg class="neon-square-svg" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <filter id="neon-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <!-- Traccia statica scura -->
+        <path
+          class="neon-square-track"
+          d="M 28 19 L 94 25 C 102 26 107 32 106 40 L 101 87 C 100 95 94 100 86 101 L 26 105 C 18 106 12 100 12 92 L 14 33 C 14 25 20 18 28 19 Z"
+        />
+        <!-- Traccia fucsia animata -->
+        <path
+          class="neon-square-path"
+          filter="url(#neon-glow)"
+          d="M 28 19 L 94 25 C 102 26 107 32 106 40 L 101 87 C 100 95 94 100 86 101 L 26 105 C 18 106 12 100 12 92 L 14 33 C 14 25 20 18 28 19 Z"
+        />
+      </svg>
+      <span id="brand-loader-label" class="brand-loader__label">CARICAMENTO</span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       AUTH SCREEN (LOGIN CHIUSO SOLO TEAM)
+       ========================================================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card glass-panel">
+      <div class="auth-brand">
+        <img src="assets/logo-wordmark.png" alt="MAGARI." class="auth-logo" />
+        <p class="eyebrow">HQ OPERATIVO · ACCESSO RISERVATO</p>
+      </div>
+
+      <form id="login-form" class="form-stack" autocomplete="on">
+        <div class="field">
+          <label class="field__label" for="login-email">Email</label>
+          <input id="login-email" type="email" class="input" placeholder="nome@magari.it" required autocomplete="email" />
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="login-password">Password</label>
+          <input id="login-password" type="password" class="input" placeholder="••••••••••••" required autocomplete="current-password" />
+        </div>
+
+        <p id="login-error" class="form-error is-hidden"></p>
+
+        <button id="login-submit" type="submit" class="btn btn--primary btn--full btn-progress">
+          <span class="btn-progress__label">Magari Accedi</span>
+          <span class="btn-progress__spinner" aria-hidden="true"></span>
+          <span class="btn-progress__check" aria-hidden="true">✓</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       FIRST-LOGIN ONBOARDING (NOME MEMBRO TEAM)
+       ========================================================= -->
+  <section id="onboarding-screen" class="auth-screen is-hidden">
+    <div class="auth-card glass-panel">
+      <div class="auth-brand">
+        <img src="assets/icon-square.png" alt="MAGARI." class="onboarding-icon" />
+        <h1 class="h2">Come ti chiami nel team?</h1>
+        <p class="text-muted">Questo nome comparirà su movimenti, task e idee che inserisci.</p>
+      </div>
+
+      <form id="onboarding-form" class="form-stack">
+        <div class="field">
+          <label class="field__label" for="onboarding-name">Il tuo nome</label>
+          <input id="onboarding-name" type="text" class="input" placeholder="Es. Matteo" maxlength="28" required />
+        </div>
+
+        <button id="onboarding-submit" type="submit" class="btn btn--primary btn--full btn-progress">
+          <span class="btn-progress__label">Salva e inizia</span>
+          <span class="btn-progress__spinner" aria-hidden="true"></span>
+          <span class="btn-progress__check" aria-hidden="true">✓</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       HUB LAUNCHER: CAROUSEL DEPTH 3D
+       ========================================================= -->
+  <section id="hub-launcher" class="hub-launcher is-hidden" aria-label="Selettore moduli MAGARI.">
+    <header class="launcher-header">
+      <img src="assets/logo-wordmark.png" alt="MAGARI." class="launcher-logo" />
+      <div class="launcher-header__actions">
+        <button id="launcher-privacy-btn" class="icon-btn toggle-squash" type="button" title="Nascondi cifre" aria-label="Attiva o disattiva modalità privacy">
+          <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a10.2 10.2 0 0 0 4.4-1"/></svg>
+        </button>
+        <div class="user-chip">
+          <span class="user-chip__dot"></span>
+          <span id="launcher-user-name">Team</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="launcher-intro">
+      <p class="eyebrow">SELECT MODULE · LIVE SYNC</p>
+      <h1 class="launcher-title">Dove vuoi entrare?</h1>
+    </div>
+
+    <!-- 3D Depth Carousel Stage -->
+    <div id="carousel-stage" class="carousel-stage" tabindex="0">
+      <div id="carousel-track" class="carousel-track">
+        <!-- Popolato dinamicamente da interactions.js con anteprime live -->
+      </div>
+    </div>
+
+    <div class="launcher-controls">
+      <button id="carousel-prev" class="icon-btn" type="button" aria-label="Modulo precedente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div id="carousel-dots" class="carousel-dots"></div>
+      <button id="carousel-next" class="icon-btn" type="button" aria-label="Modulo successivo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+
+    <p class="launcher-hint">Scorri o usa le frecce · Tocca la card centrale per entrare</p>
+  </section>
+
+  <!-- =========================================================
+       MAIN APP SHELL (CONTROL ROOM DESKTOP + APP MOBILE)
+       ========================================================= -->
+  <div id="app-shell" class="app-shell is-hidden">
+
+    <!-- DESKTOP SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar__brand">
+        <button id="sidebar-logo-btn" class="logo-trigger" type="button" title="Torna al selettore 3D">
+          <img src="assets/logo-wordmark.png" alt="MAGARI." class="sidebar__logo" />
+        </button>
+        <span class="live-badge" title="Sincronizzazione Realtime attiva">
+          <span class="live-badge__dot"></span> LIVE
+        </span>
+      </div>
+
+      <nav class="sidebar__nav" aria-label="Navigazione principale">
+        <button class="nav-item" data-route="dashboard" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+          <span>Quadro Generale</span>
+        </button>
+        <button class="nav-item" data-route="cash" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+          <span>Cassa &amp; Rimborsi</span>
+        </button>
+        <button class="nav-item" data-route="events" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span>Eventi &amp; Note</span>
+        </button>
+        <button class="nav-item" data-route="tasks" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>To-Do &amp; Acquisti</span>
+        </button>
+        <button class="nav-item" data-route="ideas" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2Z"/></svg>
+          <span>Bacheca Idee</span>
+        </button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <button id="sidebar-launcher-btn" class="btn btn--ghost btn--full" type="button">
+         <span class="mini-neon-dot"></span> Torna al menu principale
+        </button>
+        <div class="sidebar__user">
+          <div class="user-chip">
+            <span class="user-chip__dot"></span>
+            <span id="sidebar-user-name">Team</span>
+          </div>
+          <button id="logout-btn-desktop" class="icon-btn icon-btn--sm" type="button" title="Esci" aria-label="Logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN COLUMN -->
+    <div class="app-main">
+
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <button id="mobile-logo-btn" class="logo-trigger mobile-only" type="button" title="Torna al selettore 3D">
+          <img src="assets/logo-wordmark.png" alt="MAGARI." class="topbar__logo" />
+        </button>
+
+        <!-- Global Instant Search -->
+        <div class="search-wrap">
+          <svg class="search-wrap__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="global-search" type="search" class="search-input" placeholder="Cerca movimenti, eventi, task, idee..." autocomplete="off" />
+          <div id="search-results" class="search-dropdown glass-panel is-hidden"></div>
+        </div>
+
+        <div class="topbar__actions">
+          <!-- Privacy Toggle (Toggle Squash) -->
+          <button id="privacy-toggle" class="icon-btn toggle-squash" type="button" title="Privacy Mode (sfoca cifre)" aria-label="Attiva o disattiva modalità privacy">
+            <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a10.2 10.2 0 0 0 4.4-1"/></svg>
+          </button>
+
+          <!-- Unico pulsante + contestuale (Desktop & Mobile) -->
+          <button id="quick-add-btn" class="btn btn--primary btn--sm quick-add-btn is-hidden" type="button" aria-label="Aggiungi">
+            <span class="quick-add-btn__plus">+</span>
+            <span id="quick-add-label" class="quick-add-btn__text">Nuovo</span>
+          </button>
+
+          <!-- Mobile Logout -->
+          <button id="logout-btn-mobile" class="icon-btn mobile-only" type="button" title="Esci" aria-label="Logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- CONTENT STAGE (5 MODULES) -->
+      <main id="main-content" class="content-stage">
+        <section id="view-dashboard" class="module-view is-hidden"></section>
+        <section id="view-cash" class="module-view is-hidden"></section>
+        <section id="view-events" class="module-view is-hidden"></section>
+        <section id="view-tasks" class="module-view is-hidden"></section>
+        <section id="view-ideas" class="module-view is-hidden"></section>
+      </main>
+    </div>
+
+    
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="bottom-nav mobile-only" aria-label="Menu inferiore">
+      <button class="bottom-nav__item" data-route="dashboard" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="bottom-nav__item" data-route="cash" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
+        <span>Cassa</span>
+      </button>
+      <button class="bottom-nav__item" data-route="events" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+        <span>Eventi</span>
+      </button>
+      <button class="bottom-nav__item" data-route="tasks" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Task</span>
+      </button>
+      <button class="bottom-nav__item" data-route="ideas" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.7.6 1 1.3 1 2.3h6c0-1 .3-1.7 1-2.3A7 7 0 0 0 12 2Z"/></svg>
+        <span>Idee</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       ORIGIN-AWARE POPOVER MENU
+       ========================================================= -->
+  <div id="origin-menu-backdrop" class="origin-menu-backdrop is-hidden"></div>
+  <div id="origin-menu" class="origin-menu glass-panel is-hidden" role="menu"></div>
+
+  <!-- =========================================================
+       UNIVERSAL MODAL / MOBILE BOTTOM SHEET
+       ========================================================= -->
+  <div id="modal-backdrop" class="modal-backdrop is-hidden" aria-hidden="true">
+    <div id="modal-sheet" class="modal-sheet glass-panel" role="dialog" aria-modal="true">
+      <div class="modal-sheet__handle mobile-only" aria-hidden="true"></div>
+      <div class="modal-sheet__header">
+        <div>
+          <p id="modal-eyebrow" class="eyebrow"></p>
+          <h2 id="modal-title" class="h3"></h2>
+        </div>
+        <button id="modal-close" class="icon-btn icon-btn--sm" type="button" aria-label="Chiudi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modal-body" class="modal-sheet__body"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- SUPABASE SDK v2 + ES MODULES -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
