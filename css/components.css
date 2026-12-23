@@ -1085,3 +1085,26 @@ body.privacy-mode #launcher-privacy-btn {
 .user-chip--btn:active {
   transform: scale(0.96);
 }
+
+
+/* Hold-to-Confirm versione full-width (Logout nel profilo) */
+.hold-btn {
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold-btn--full {
+  width: 100%;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+}
+
+.profile-divider {
+  margin: 20px 0 16px;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

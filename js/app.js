@@ -2470,6 +2470,15 @@ function handleSwipeRight({ action, id }) {
 
 async function handleHoldConfirmed({ action, id, extra }) {
   try {
+    if (action === 'logout') {
+      closeModal();
+      showBrandLoader('USCITA');
+      await supabase?.auth.signOut();
+      showAuthScreen();
+      hideBrandLoader();
+      showToast('Sessione chiusa', 'neon');
+      return;
+    }
     if (action === 'delete-movement') {
       const target = state.cashMovements.find((m) => m.id === id);
       const { error } = await supabase.from('cash_movements').delete().eq('id', id);
@@ -2569,6 +2578,14 @@ function openProfileModal() {
           <span class="btn-progress__check">✓</span>
         </button>
       </form>
+
+      <div class="profile-divider">
+        <p class="eyebrow">SESSIONE</p>
+        <button class="hold-btn hold-btn--full" data-hold-action="logout" type="button">
+          <span class="hold-btn__fill"></span>
+          <span class="hold-btn__text">Tieni premuto per uscire</span>
+        </button>
+      </div>
     `,
     onMount: (body) => {
       const input = body.querySelector('#profile-new-name');
