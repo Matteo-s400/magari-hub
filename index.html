@@ -132,10 +132,10 @@
           <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a10.2 10.2 0 0 0 4.4-1"/></svg>
         </button>
-        <div class="user-chip">
+        <button id="launcher-profile-btn" class="user-chip user-chip--btn" type="button" title="Modifica il tuo nome">
           <span class="user-chip__dot"></span>
           <span id="launcher-user-name">Team</span>
-        </div>
+        </button>
       </div>
     </header>
 
@@ -208,10 +208,10 @@
          <span class="mini-neon-dot"></span> Torna al menu principale
         </button>
         <div class="sidebar__user">
-          <div class="user-chip">
+          <button id="sidebar-profile-btn" class="user-chip user-chip--btn" type="button" title="Modifica il tuo nome">
             <span class="user-chip__dot"></span>
             <span id="sidebar-user-name">Team</span>
-          </div>
+          </button>
           <button id="logout-btn-desktop" class="icon-btn icon-btn--sm" type="button" title="Esci" aria-label="Logout">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
           </button>
@@ -248,8 +248,14 @@
             <span id="quick-add-label" class="quick-add-btn__text">Nuovo</span>
           </button>
 
+
+          <!-- Mobile Profile (Cambia nome) -->
+          <button id="mobile-profile-btn" class="icon-btn mobile-only" type="button" title="Il tuo account" aria-label="Il tuo account">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          </button>
+          
           <!-- Mobile Logout -->
-          <button id="logout-btn-mobile" class="icon-btn mobile-only" type="button" title="Esci" aria-label="Logout">
+           <button id="logout-btn-mobile" class="icon-btn mobile-only" type="button" title="Esci" aria-label="Logout">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
           </button>
         </div>

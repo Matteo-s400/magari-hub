@@ -336,6 +336,11 @@ function initChromeBindings() {
   document.getElementById('logout-btn-desktop')?.addEventListener('click', doLogout);
   document.getElementById('logout-btn-mobile')?.addEventListener('click', doLogout);
 
+  // Apertura modale Il tuo account (Cambio nome)
+  document.getElementById('launcher-profile-btn')?.addEventListener('click', openProfileModal);
+  document.getElementById('sidebar-profile-btn')?.addEventListener('click', openProfileModal);
+  document.getElementById('mobile-profile-btn')?.addEventListener('click', openProfileModal);
+  
   // Privacy toggles (Toggle Squash)
   const togglePrivacy = (e) => {
     state.privacyMode = !state.privacyMode;
@@ -2531,4 +2536,123 @@ async function handleHoldConfirmed({ action, id, extra }) {
   } catch (err) {
     showToast(err.message || 'Errore durante l\'eliminazione', 'danger');
   }
+}
+
+/* ==========================================================================
+   IL TUO ACCOUNT — CAMBIO NOME CON AGGIORNAMENTO STORICO AUTOMATICO
+   ========================================================================== */
+function openProfileModal() {
+  if (!state.user || !state.profile) return;
+  const oldName = state.profile.nome;
+
+  openModal({
+    eyebrow: 'IL TUO ACCOUNT',
+    title: 'Nome nel team',
+    html: `
+      <form id="profile-name-form" class="form-stack">
+        <div class="field">
+          <label class="field__label">Email account</label>
+          <input type="text" class="input mono" value="${escapeHtml(state.user.email || '')}" disabled style="opacity:0.6;cursor:not-allowed;" />
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="profile-new-name">Nome visibile nel team</label>
+          <input id="profile-new-name" type="text" class="input" value="${escapeHtml(oldName)}" maxlength="28" required />
+          <p class="text-muted" style="font-size:0.76rem;margin-top:4px;">
+            Cambiando nome verranno aggiornati in automatico anche i tuoi movimenti, rimborsi, task e voti passati.
+          </p>
+        </div>
+
+        <button id="profile-save-btn" type="submit" class="btn btn--primary btn--full btn-progress">
+          <span class="btn-progress__label">Salva nuovo nome</span>
+          <span class="btn-progress__spinner"></span>
+          <span class="btn-progress__check">✓</span>
+        </button>
+      </form>
+    `,
+    onMount: (body) => {
+      const input = body.querySelector('#profile-new-name');
+      input?.focus();
+      input?.select();
+
+      body.querySelector('#profile-name-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newName = input.value.trim();
+        if (!newName) return;
+
+        if (newName === oldName) {
+          closeModal();
+          return;
+        }
+
+        const nameTaken = state.profiles.some(
+          (p) => p.id !== state.user.id && p.nome.trim().toLowerCase() === newName.toLowerCase()
+        );
+        if (nameTaken) {
+          showToast('Questo nome è già usato da un altro membro del team.', 'danger');
+          return;
+        }
+
+        const submitBtn = body.querySelector('#profile-save-btn');
+        try {
+          await runButtonProgress(submitBtn, async () => {
+            // 1. Aggiorna il profilo
+            const { error: profErr } = await supabase
+              .from('profiles')
+              .update({ nome: newName })
+              .eq('id', state.user.id);
+            if (profErr) throw profErr;
+
+            // 2. Aggiorna lo storico su tutte le tabelle per non sdoppiare nomi e rimborsi
+            const updates = await Promise.all([
+              supabase.from('events').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('cash_movements').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('reimbursements').update({ membro: newName }).eq('membro', oldName),
+              supabase.from('reimbursements').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('reimbursement_payments').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('tasks').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('tasks').update({ assegnato_a: newName }).eq('assegnato_a', oldName),
+              supabase.from('ideas').update({ creato_da: newName }).eq('creato_da', oldName),
+              supabase.from('activity_log').update({ utente: newName }).eq('utente', oldName),
+            ]);
+
+            const firstErr = updates.find((r) => r.error)?.error;
+            if (firstErr) throw firstErr;
+
+            // 3. Aggiorna anche il nome dentro l'array voti delle idee
+            const { data: votedIdeas, error: ideasErr } = await supabase
+              .from('ideas')
+              .select('id, voti')
+              .contains('voti', [oldName]);
+            if (ideasErr) throw ideasErr;
+
+            if (votedIdeas?.length) {
+              await Promise.all(
+                votedIdeas.map((idea) => {
+                  const nextVotes = [...new Set((idea.voti || []).map((v) => (v === oldName ? newName : v)))];
+                  return supabase.from('ideas').update({ voti: nextVotes }).eq('id', idea.id);
+                })
+              );
+            }
+
+            state.profile.nome = newName;
+            updateUserNameLabels();
+
+            await logActivity({
+              azione: 'ha cambiato nome',
+              dettaglio: `${oldName} → ${newName}`,
+              modulo: 'profilo',
+              utente: newName,
+            });
+          });
+
+          closeModal();
+          showToast(`Nome aggiornato in ${newName}`, 'income');
+          await loadAllData({ silent: true });
+        } catch (err) {
+          showToast(err.message || 'Errore aggiornamento nome', 'danger');
+        }
+      });
+    },
+  });
 }

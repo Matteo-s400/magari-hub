@@ -1068,3 +1068,20 @@ body.privacy-mode #launcher-privacy-btn {
   background: var(--income);
   box-shadow: 0 0 10px var(--income);
 }
+
+/* User Chip Cliccabile (Apre modale cambio nome) */
+.user-chip--btn {
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, transform 0.18s var(--ease-spring);
+}
+
+.user-chip--btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: var(--border-neon);
+}
+
+.user-chip--btn:active {
+  transform: scale(0.96);
+}
