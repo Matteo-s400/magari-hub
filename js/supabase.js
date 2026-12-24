@@ -25,6 +25,7 @@ export const supabase = isSupabaseConfigured
    REALTIME SUBSCRIPTION (LIVE SYNC TRA TUTTI I DISPOSITIVI DEL TEAM)
    ========================================================================== */
 const REALTIME_TABLES = [
+  'profiles',
   'events',
   'cash_movements',
   'reimbursements',

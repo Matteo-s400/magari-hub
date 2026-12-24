@@ -131,6 +131,18 @@
         <button id="launcher-privacy-btn" class="icon-btn toggle-squash" type="button" title="Nascondi cifre" aria-label="Attiva o disattiva modalità privacy">
           <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a10.2 10.2 0 0 0 4.4-1"/></svg>
+        
+<!-- Lista a tendina membri del team -->
+        <div id="team-dropdown" class="team-dropdown">
+          <button id="team-dropdown-btn" class="user-chip user-chip--btn team-dropdown__trigger" type="button" aria-expanded="false" aria-haspopup="true" title="Membri del team">
+            <svg class="team-dropdown__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="team-dropdown__label">Team</span>
+            <span id="team-dropdown-count" class="team-dropdown__count mono">0</span>
+            <svg class="team-dropdown__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div id="team-dropdown-menu" class="team-dropdown__menu glass-panel is-hidden" role="menu"></div>
+        </div>
+
         </button>
         <button id="launcher-profile-btn" class="user-chip user-chip--btn" type="button" title="Modifica il tuo nome">
           <span class="user-chip__dot"></span>

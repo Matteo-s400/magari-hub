@@ -1108,3 +1108,137 @@ body.privacy-mode #launcher-privacy-btn {
   flex-direction: column;
   gap: 8px;
 }
+
+/* ==========================================================================
+   TEAM MEMBERS DROPDOWN (CAROUSEL 3D HEADER)
+   ========================================================================== */
+.launcher-header {
+  position: relative;
+  z-index: 30;
+}
+
+.team-dropdown {
+  position: relative;
+}
+
+.team-dropdown__trigger {
+  gap: 6px;
+}
+
+.team-dropdown__icon {
+  width: 15px;
+  height: 15px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.team-dropdown__count {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--neon-soft);
+  color: var(--neon);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.team-dropdown__chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  transition: transform 0.24s var(--ease-spring);
+}
+
+.team-dropdown.is-open .team-dropdown__trigger {
+  border-color: var(--border-neon);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.team-dropdown.is-open .team-dropdown__chevron {
+  transform: rotate(180deg);
+  color: var(--neon);
+}
+
+.team-dropdown__menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(260px, 82vw);
+  padding: 10px;
+  border-radius: var(--radius-md);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  z-index: 40;
+  transform-origin: top right;
+  animation: originPop 0.24s var(--ease-spring);
+}
+
+.team-dropdown__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 6px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.team-dropdown__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.team-member-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.team-member-row__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.team-member-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--neon-soft);
+  border: 1px solid rgba(255, 31, 160, 0.3);
+  color: var(--neon);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.team-member-name {
+  font-size: 0.87rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.team-dropdown__foot {
+  margin-top: 8px;
+  padding: 8px 6px 2px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+@media (max-width: 480px) {
+  .team-dropdown__label {
+    display: none;
+  }
+}

@@ -341,6 +341,32 @@ function initChromeBindings() {
   document.getElementById('sidebar-profile-btn')?.addEventListener('click', openProfileModal);
   document.getElementById('mobile-profile-btn')?.addEventListener('click', openProfileModal);
   
+// Lista a tendina membri del team nel Carousel 3D
+  document.getElementById('team-dropdown-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wrap = document.getElementById('team-dropdown');
+    const menu = document.getElementById('team-dropdown-menu');
+    const btn = e.currentTarget;
+    if (!wrap || !menu) return;
+
+    const willOpen = menu.classList.contains('is-hidden');
+    menu.classList.toggle('is-hidden', !willOpen);
+    wrap.classList.toggle('is-open', willOpen);
+    btn.setAttribute('aria-expanded', String(willOpen));
+    vibrate(8);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#team-dropdown')) {
+      closeTeamDropdown();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTeamDropdown();
+  });
+
+
   // Privacy toggles (Toggle Squash)
   const togglePrivacy = (e) => {
     state.privacyMode = !state.privacyMode;
@@ -422,6 +448,7 @@ function openHubLauncher() {
 }
 
 function refreshCarouselData() {
+  renderTeamDropdown();
   if (!carousel) return;
   const { saldoCassa, daRimborsare } = getCashSummary();
   const nextEv = getNextEvent();
@@ -507,6 +534,7 @@ function updateTopbarQuickAdd(route) {
 }
 
 function navigateTo(route) {
+ closeTeamDropdown();
   state.route = route;
 
   document.querySelectorAll('.nav-item, .bottom-nav__item').forEach((el) => {
@@ -2672,4 +2700,66 @@ function openProfileModal() {
       });
     },
   });
+}
+
+/* ==========================================================================
+   TEAM MEMBERS DROPDOWN RENDERER
+   ========================================================================== */
+function closeTeamDropdown() {
+  const wrap = document.getElementById('team-dropdown');
+  const menu = document.getElementById('team-dropdown-menu');
+  const btn = document.getElementById('team-dropdown-btn');
+  if (!wrap || !menu) return;
+  menu.classList.add('is-hidden');
+  wrap.classList.remove('is-open');
+  btn?.setAttribute('aria-expanded', 'false');
+}
+
+function renderTeamDropdown() {
+  const countEl = document.getElementById('team-dropdown-count');
+  const menuEl = document.getElementById('team-dropdown-menu');
+  if (!countEl || !menuEl) return;
+
+  const members = [...state.profiles].sort((a, b) => {
+    if (a.id === state.user?.id) return -1;
+    if (b.id === state.user?.id) return 1;
+    return (a.nome || '').localeCompare(b.nome || '', 'it');
+  });
+
+  countEl.textContent = String(members.length);
+
+  const labelCount = members.length === 1 ? '1 membro' : `${members.length} membri`;
+
+  menuEl.innerHTML = `
+    <div class="team-dropdown__head">
+      <span class="eyebrow">TEAM MAGARI.</span>
+      <span class="live-badge"><span class="live-badge__dot"></span> ${labelCount}</span>
+    </div>
+    <div class="team-dropdown__list">
+      ${
+        members.length
+          ? members
+              .map((m) => {
+                const isMe = m.id === state.user?.id;
+                const initial = (m.nome || '?').trim().charAt(0).toUpperCase();
+                return `
+                  <div class="team-member-row">
+                    <div class="team-member-row__left">
+                      <span class="team-member-avatar">${escapeHtml(initial)}</span>
+                      <span class="team-member-name">${escapeHtml(m.nome)}</span>
+                    </div>
+                    ${isMe ? '<span class="badge badge--neon">TU</span>' : ''}
+                  </div>
+                `;
+              })
+              .join('')
+          : `<p class="text-muted" style="padding:8px;font-size:0.8rem;">Nessun membro registrato.</p>`
+      }
+    </div>
+    ${
+      members.length < 5
+        ? `<div class="team-dropdown__foot">Gli altri compariranno qui in tempo reale appena fanno il primo accesso.</div>`
+        : ''
+    }
+  `;
 }
