@@ -623,3 +623,52 @@
     padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 28px);
   }
 }
+
+/* Fix layout card Anticipi & Rimborsi (Desktop + Mobile) */
+.reimb-row__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.reimb-row__info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.reimb-row__right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.reimb-row__amounts {
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .reimb-row__top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .reimb-row__info {
+    flex: none;
+    width: 100%;
+  }
+
+  .reimb-row__right {
+    width: 100%;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .reimb-row__amounts {
+    text-align: left;
+  }
+}

@@ -1096,8 +1096,8 @@ function renderReimbursementsSubview(subview) {
                     </div>
 
                     <div class="swipe-row__content" style="flex-direction:column;align-items:stretch;">
-                      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
-                        <div style="min-width:0;flex:1;">
+                      <div class="reimb-row__top">
+                        <div class="reimb-row__info">
                           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                             <strong style="font-size:0.95rem;">${escapeHtml(r.membro)}</strong>
                             <span class="text-muted">·</span>
@@ -1111,8 +1111,8 @@ function renderReimbursementsSubview(subview) {
                           </div>
                         </div>
 
-                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                          <div style="text-align:right;">
+                        <div class="reimb-row__right">
+                          <div class="reimb-row__amounts">
                             <div class="mono sensitive-amount ${residuo > 0 ? 'text-warning' : 'text-income'}" style="font-weight:700;font-size:1rem;">
                               ${residuo > 0 ? `Residuo ${formatCurrency(residuo)}` : 'SALDATO'}
                             </div>
