@@ -66,7 +66,7 @@ const state = {
   cashTypeFilter: 'all', // 'all' | 'entrata' | 'uscita'
   cashCategoryFilter: 'all',
   reimbStatusFilter: 'open', // 'open' | 'saldato' | 'all'
-  eventStatusFilter: 'all',
+  eventStatusFilter: 'active',
   tasksSubTab: 'todo', // 'todo' | 'acquisto'
   todoFilter: 'open', // 'all' | 'mine' | 'open' | 'done'
   ideaTagFilter: 'all',
@@ -167,7 +167,52 @@ function daysUntil(dateStr) {
   const target = new Date(`${dateStr}T00:00:00`);
   return Math.round((target - now) / 86400000);
 }
+function getEventEndTimestamp(ev) {
+  if (!ev?.data) return null;
+  const [year, month, day] = String(ev.data).split('-').map(Number);
+  if (!year || !month || !day) return null;
 
+  const matches = [...String(ev.orario || '').matchAll(/(\d{1,2})[:.](\d{2})/g)];
+  if (matches.length >= 2) {
+    const startH = Number(matches[0][1]);
+    const startM = Number(matches[0][2]);
+    const endH = Number(matches[1][1]);
+    const endM = Number(matches[1][2]);
+
+    const endDate = new Date(year, month - 1, day, endH, endM, 0, 0);
+    // Se finisce dopo mezzanotte (es. 23:00 - 04:00), sposta la fine al giorno dopo
+    if (endH * 60 + endM <= startH * 60 + startM) {
+      endDate.setDate(endDate.getDate() + 1);
+    }
+    return endDate.getTime();
+  }
+
+  // Nessun orario di fine: chiude alle 06:00 del giorno successivo
+  return new Date(year, month - 1, day + 1, 6, 0, 0, 0).getTime();
+}
+
+function isEventEnded(ev) {
+  const endTs = getEventEndTimestamp(ev);
+  return endTs !== null && Date.now() >= endTs;
+}
+
+function autoCloseEndedEvents() {
+  const expired = state.events.filter((ev) => ev.stato !== 'concluso' && isEventEnded(ev));
+  if (!expired.length) return;
+
+  const expiredIds = expired.map((ev) => ev.id);
+  expired.forEach((ev) => {
+    ev.stato = 'concluso';
+  });
+
+  supabase
+    ?.from('events')
+    .update({ stato: 'concluso' })
+    .in('id', expiredIds)
+    .then(({ error }) => {
+      if (error) console.warn('Auto-concluso events error:', error.message);
+    });
+}
 /* ==========================================================================
    BOOTSTRAP & AUTH FLOW
    ========================================================================== */
@@ -285,6 +330,7 @@ async function loadAllData({ silent = false } = {}) {
 
     state.profiles = profilesRes.data || [];
     state.events = eventsRes.data || [];
+    autoCloseEndedEvents();
     state.cashMovements = cashRes.data || [];
     state.reimbursements = reimbRes.data || [];
     state.reimbursementPayments = payRes.data || [];
@@ -692,7 +738,7 @@ function handleActivityClick(log) {
         showToast('Questa serata è stata eliminata.', 'danger');
         return;
       }
-      state.eventStatusFilter = 'all';
+      state.eventStatusFilter = exists.stato === 'concluso' ? 'concluso' : 'active';
       navigateTo('events');
       openEventDossierModal(exists.id);
     } else {
@@ -1795,8 +1841,19 @@ async function exportCashCsv(btn) {
    MODULE 3 — EVENTI & NOTE
    ========================================================================== */
 function renderEvents() {
+  autoCloseEndedEvents();
   const container = document.getElementById('view-events');
-  const filtered = state.events.filter((e) => state.eventStatusFilter === 'all' || e.stato === state.eventStatusFilter);
+  const activeEvents = state.events.filter((e) => e.stato !== 'concluso');
+  const closedEvents = state.events.filter((e) => e.stato === 'concluso');
+
+  let filtered = state.events.filter((e) => {
+    if (state.eventStatusFilter === 'active') return e.stato !== 'concluso';
+    return e.stato === state.eventStatusFilter;
+  });
+
+  if (state.eventStatusFilter === 'concluso') {
+    filtered = [...filtered].sort((a, b) => b.data.localeCompare(a.data));
+  }
 
   container.innerHTML = `
     <div class="page-header">
@@ -1807,12 +1864,12 @@ function renderEvents() {
     </div>
 
     <div class="chip-bar" style="margin-bottom:18px;">
-      <button class="chip ${state.eventStatusFilter === 'all' ? 'is-active' : ''}" data-ev-filter="all" type="button">Tutti (${state.events.length})</button>
+      <button class="chip ${state.eventStatusFilter === 'active' ? 'is-active' : ''}" data-ev-filter="active" type="button">In programma (${activeEvents.length})</button>
       ${Object.entries(EVENT_STATUSES)
-        .map(
-          ([key, cfg]) =>
-            `<button class="chip ${state.eventStatusFilter === key ? 'is-active' : ''}" data-ev-filter="${key}" type="button">${cfg.label}</button>`
-        )
+        .map(([key, cfg]) => {
+          const count = key === 'concluso' ? ` (${closedEvents.length})` : '';
+          return `<button class="chip ${state.eventStatusFilter === key ? 'is-active' : ''}" data-ev-filter="${key}" type="button">${cfg.label}${count}</button>`;
+        })
         .join('')}
     </div>
 
