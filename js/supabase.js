@@ -76,19 +76,13 @@ export function unsubscribeRealtime() {
 /* ==========================================================================
    ACTIVITY LOG HELPER
    ========================================================================== */
-export async function logActivity({ azione, dettaglio, modulo, utente }) {
-  if (!supabase || !utente) return;
-  try {
-    await supabase.from('activity_log').insert([
-      {
-        azione,
-        dettaglio,
-        modulo,
-        utente,
-      },
-    ]);
-  } catch (err) {
-    console.warn('Activity log skipped:', err);
+export async function logActivity({ azione, dettaglio = '', modulo = 'generale', utente = 'Team', target_id = null, target_subtab = null }) {
+  if (!supabase) return;
+  const { error } = await supabase
+    .from('activity_log')
+    .insert([{ azione, dettaglio, modulo, utente, target_id: target_id ? String(target_id) : null, target_subtab }]);
+  if (error) {
+    console.warn('Activity log error:', error.message);
   }
 }
 

@@ -1243,3 +1243,100 @@ body.privacy-mode #launcher-privacy-btn {
     display: none;
   }
 }
+
+/* ==========================================================================
+   EVENT DIRECT LINK PILLS & INTERACTIVE ACTIVITY LOG
+   ========================================================================== */
+.event-links-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.event-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--neon-soft);
+  border: 1px solid rgba(255, 31, 160, 0.35);
+  color: var(--neon);
+  font-size: 0.74rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 0.18s, transform 0.18s var(--ease-spring);
+}
+
+.event-link-pill:hover {
+  background: rgba(255, 31, 160, 0.22);
+  transform: translateY(-1px);
+}
+
+.activity-item--link {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 9px 10px;
+  margin: 0 -10px;
+  transition: background 0.18s, border-color 0.18s, transform 0.15s;
+}
+
+.activity-item--link:hover {
+  background: rgba(255, 255, 255, 0.045);
+  border-color: var(--border-subtle);
+}
+
+.activity-item--link:active {
+  transform: scale(0.99);
+}
+
+.activity-item__arrow {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  margin-top: 2px;
+  transition: transform 0.18s, color 0.18s;
+}
+
+.activity-item--link:hover .activity-item__arrow {
+  color: var(--neon);
+  transform: translateX(3px);
+}
+
+.activity-diff {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  border-left: 2px solid var(--neon);
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+@keyframes flashNeonTarget {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 31, 160, 0.75);
+    border-color: var(--neon);
+    background: rgba(255, 31, 160, 0.14);
+  }
+  65% {
+    box-shadow: 0 0 28px 2px rgba(255, 31, 160, 0.35);
+    border-color: var(--neon);
+  }
+  100% {
+    box-shadow: none;
+  }
+}
+
+.swipe-row.is-flash-highlight .swipe-row__content,
+.card.is-flash-highlight {
+  animation: flashNeonTarget 1.8s ease-out;
+}

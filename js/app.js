@@ -85,6 +85,42 @@ function sanitizeUrl(raw) {
   return `https://${trimmed}`;
 }
 
+function inferLinkLabel(url, explicitLabel = '') {
+  const cleanLabel = String(explicitLabel || '').trim();
+  if (cleanLabel) return cleanLabel;
+  const lower = String(url || '').toLowerCase();
+  if (lower.includes('xceed')) return 'Xceed';
+  if (lower.includes('drive.google')) return 'Google Drive';
+  if (lower.includes('instagram')) return 'Instagram';
+  if (lower.includes('maps.google') || lower.includes('goo.gl/maps') || lower.includes('maps.app')) return 'Maps';
+  if (lower.includes('canva')) return 'Canva';
+  return 'Link';
+}
+
+function snippet(text, max = 65) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return 'vuoto';
+  return clean.length > max ? `${clean.slice(0, max)}…` : clean;
+}
+
+function formatLogDetail(subject, changes = []) {
+  const list = changes.filter(Boolean);
+  if (!list.length) return subject;
+  return `${subject} || ${list.join(' · ')}`;
+}
+
+function flashElementBySelector(selector) {
+  requestAnimationFrame(() => {
+    const el = document.querySelector(selector);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('is-flash-highlight');
+    void el.offsetWidth;
+    el.classList.add('is-flash-highlight');
+    setTimeout(() => el.classList.remove('is-flash-highlight'), 2000);
+  });
+}
+
 /* ==========================================================================
    COMPUTED FINANCIAL METRICS
    ========================================================================== */
@@ -336,12 +372,12 @@ function initChromeBindings() {
   document.getElementById('logout-btn-desktop')?.addEventListener('click', doLogout);
   document.getElementById('logout-btn-mobile')?.addEventListener('click', doLogout);
 
-  // Apertura modale Il tuo account (Cambio nome)
+  // Apertura modale Il tuo account (Cambio nome + Logout a pressione)
   document.getElementById('launcher-profile-btn')?.addEventListener('click', openProfileModal);
   document.getElementById('sidebar-profile-btn')?.addEventListener('click', openProfileModal);
   document.getElementById('mobile-profile-btn')?.addEventListener('click', openProfileModal);
-  
-// Lista a tendina membri del team nel Carousel 3D
+
+  // Lista a tendina membri del team nel Carousel 3D
   document.getElementById('team-dropdown-btn')?.addEventListener('click', (e) => {
     e.stopPropagation();
     const wrap = document.getElementById('team-dropdown');
@@ -365,7 +401,6 @@ function initChromeBindings() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeTeamDropdown();
   });
-
 
   // Privacy toggles (Toggle Squash)
   const togglePrivacy = (e) => {
@@ -534,7 +569,7 @@ function updateTopbarQuickAdd(route) {
 }
 
 function navigateTo(route) {
- closeTeamDropdown();
+  closeTeamDropdown();
   state.route = route;
 
   document.querySelectorAll('.nav-item, .bottom-nav__item').forEach((el) => {
@@ -581,25 +616,25 @@ function renderGlobalSearchResults(q, dropdown, input) {
 
   state.cashMovements.forEach((m) => {
     if (`${m.causale} ${m.categoria} ${m.creato_da}`.toLowerCase().includes(q)) {
-      results.push({ type: 'Cassa', title: m.causale, sub: `${m.categoria} · ${formatDate(m.data)}`, onClick: () => { state.cashSubTab = 'movements'; navigateTo('cash'); } });
+      results.push({ type: 'Cassa', title: m.causale, sub: `${m.categoria} · ${formatDate(m.data)}`, onClick: () => { state.cashSubTab = 'movements'; navigateTo('cash'); flashElementBySelector(`.swipe-row[data-swipe-id="${m.id}"]`); } });
     }
   });
 
   state.reimbursements.forEach((r) => {
     if (`${r.membro} ${r.causale} ${r.categoria}`.toLowerCase().includes(q)) {
-      results.push({ type: 'Anticipo', title: `${r.membro} · ${r.causale}`, sub: `${formatCurrency(r.importo_totale)}`, onClick: () => { state.cashSubTab = 'reimbursements'; navigateTo('cash'); } });
+      results.push({ type: 'Anticipo', title: `${r.membro} · ${r.causale}`, sub: `${formatCurrency(r.importo_totale)}`, onClick: () => { state.cashSubTab = 'reimbursements'; state.reimbStatusFilter = 'all'; navigateTo('cash'); flashElementBySelector(`.swipe-row[data-swipe-id="${r.id}"]`); } });
     }
   });
 
   state.tasks.forEach((t) => {
     if (`${t.testo} ${t.assegnato_a}`.toLowerCase().includes(q)) {
-      results.push({ type: t.categoria === 'todo' ? 'To-Do' : 'Acquisto', title: t.testo, sub: t.assegnato_a || 'Non assegnato', onClick: () => { state.tasksSubTab = t.categoria; navigateTo('tasks'); } });
+      results.push({ type: t.categoria === 'todo' ? 'To-Do' : 'Acquisto', title: t.testo, sub: t.assegnato_a || 'Non assegnato', onClick: () => { state.tasksSubTab = t.categoria; if (t.categoria === 'todo') state.todoFilter = 'all'; navigateTo('tasks'); flashElementBySelector(`.swipe-row[data-swipe-id="${t.id}"]`); } });
     }
   });
 
   state.ideas.forEach((i) => {
     if (`${i.titolo} ${i.testo} ${i.tag}`.toLowerCase().includes(q)) {
-      results.push({ type: 'Idea', title: i.titolo, sub: i.tag, onClick: () => navigateTo('ideas') });
+      results.push({ type: 'Idea', title: i.titolo, sub: i.tag, onClick: () => { state.ideaTagFilter = 'all'; navigateTo('ideas'); flashElementBySelector(`[data-idea-id="${i.id}"]`); } });
     }
   });
 
@@ -632,6 +667,113 @@ function renderGlobalSearchResults(q, dropdown, input) {
   }
 
   dropdown.classList.remove('is-hidden');
+}
+
+/* ==========================================================================
+   ACTIVITY LOG DEEP-LINK NAVIGATION
+   ========================================================================== */
+function isActivityNavigable(log) {
+  if (!log) return false;
+  if ((log.azione || '').toLowerCase().includes('eliminat')) return false;
+  return ['eventi', 'cassa', 'rimborsi', 'operatività', 'idee', 'profilo'].includes(log.modulo);
+}
+
+function handleActivityClick(log) {
+  if (!log || !isActivityNavigable(log)) return;
+  vibrate(10);
+
+  const mod = log.modulo;
+  const tid = log.target_id;
+
+  if (mod === 'eventi') {
+    if (tid) {
+      const exists = state.events.find((e) => String(e.id) === String(tid));
+      if (!exists) {
+        showToast('Questa serata è stata eliminata.', 'danger');
+        return;
+      }
+      state.eventStatusFilter = 'all';
+      navigateTo('events');
+      openEventDossierModal(exists.id);
+    } else {
+      navigateTo('events');
+    }
+    return;
+  }
+
+  if (mod === 'cassa') {
+    if (tid) {
+      const exists = state.cashMovements.find((m) => String(m.id) === String(tid));
+      if (!exists) {
+        showToast('Questo movimento è stato eliminato.', 'danger');
+        return;
+      }
+      state.cashSubTab = 'movements';
+      state.cashTypeFilter = 'all';
+      state.cashCategoryFilter = 'all';
+      navigateTo('cash');
+      flashElementBySelector(`.swipe-row[data-swipe-id="${exists.id}"]`);
+    } else {
+      state.cashSubTab = 'movements';
+      navigateTo('cash');
+    }
+    return;
+  }
+
+  if (mod === 'rimborsi') {
+    if (tid) {
+      const exists = state.reimbursements.find((r) => String(r.id) === String(tid));
+      if (!exists) {
+        showToast('Questo anticipo è stato eliminato.', 'danger');
+        return;
+      }
+      state.cashSubTab = 'reimbursements';
+      state.reimbStatusFilter = 'all';
+      navigateTo('cash');
+      flashElementBySelector(`.swipe-row[data-swipe-id="${exists.id}"]`);
+    } else {
+      state.cashSubTab = 'reimbursements';
+      navigateTo('cash');
+    }
+    return;
+  }
+
+  if (mod === 'operatività') {
+    if (tid) {
+      const exists = state.tasks.find((t) => String(t.id) === String(tid));
+      if (!exists) {
+        showToast('Questa voce è stata eliminata.', 'danger');
+        return;
+      }
+      state.tasksSubTab = exists.categoria || log.target_subtab || 'todo';
+      if (state.tasksSubTab === 'todo') state.todoFilter = 'all';
+      navigateTo('tasks');
+      flashElementBySelector(`.swipe-row[data-swipe-id="${exists.id}"]`);
+    } else {
+      navigateTo('tasks');
+    }
+    return;
+  }
+
+  if (mod === 'idee') {
+    if (tid) {
+      const exists = state.ideas.find((i) => String(i.id) === String(tid));
+      if (!exists) {
+        showToast('Questa idea è stata eliminata.', 'danger');
+        return;
+      }
+      state.ideaTagFilter = 'all';
+      navigateTo('ideas');
+      flashElementBySelector(`[data-idea-id="${exists.id}"]`);
+    } else {
+      navigateTo('ideas');
+    }
+    return;
+  }
+
+  if (mod === 'profilo') {
+    openProfileModal();
+  }
 }
 
 /* ==========================================================================
@@ -669,6 +811,8 @@ function renderDashboard() {
     `;
   }
 
+  const visibleLogs = state.activityLog.slice(0, 10);
+
   container.innerHTML = `
     <div class="page-header">
       <div>
@@ -677,7 +821,6 @@ function renderDashboard() {
       </div>
       <div class="page-header__actions">
         <button class="btn btn--secondary btn--sm" id="dash-go-cash" type="button">Apri Cassa</button>
-        
       </div>
     </div>
 
@@ -757,26 +900,34 @@ function renderDashboard() {
         </div>
         <div class="activity-list">
           ${
-            state.activityLog.length
-              ? state.activityLog
-                  .slice(0, 10)
-                  .map(
-                    (log) => `
-                  <div class="activity-item">
-                    <span class="activity-item__dot"></span>
-                    <div style="flex:1;min-width:0;">
-                      <div style="font-size:0.85rem;">
-                        <strong>${escapeHtml(log.utente)}</strong>
-                        <span class="text-muted"> ${escapeHtml(log.azione)} · </span>
-                        <span>${escapeHtml(log.dettaglio)}</span>
-                      </div>
-                      <div class="mono" style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">
-                        ${escapeHtml(log.modulo.toUpperCase())} · ${formatRelativeTime(log.created_at)}
-                      </div>
-                    </div>
-                  </div>
-                `
-                  )
+            visibleLogs.length
+              ? visibleLogs
+                  .map((log, idx) => {
+                    const [subject, diffPart] = String(log.dettaglio || '').split(' || ');
+                    const clickable = isActivityNavigable(log);
+                    const tagOpen = clickable
+                      ? `<button type="button" class="activity-item activity-item--link" data-activity-idx="${idx}">`
+                      : `<div class="activity-item">`;
+                    const tagClose = clickable ? `</button>` : `</div>`;
+
+                    return `
+                      ${tagOpen}
+                        <span class="activity-item__dot"></span>
+                        <div style="flex:1;min-width:0;">
+                          <div style="font-size:0.85rem;line-height:1.35;">
+                            <strong>${escapeHtml(log.utente)}</strong>
+                            <span class="text-muted"> ${escapeHtml(log.azione)} · </span>
+                            <span>${escapeHtml(subject)}</span>
+                          </div>
+                          ${diffPart ? `<div class="activity-diff">${escapeHtml(diffPart)}</div>` : ''}
+                          <div class="mono" style="font-size:0.7rem;color:var(--text-muted);margin-top:4px;">
+                            ${escapeHtml(log.modulo.toUpperCase())} · ${formatRelativeTime(log.created_at)}
+                          </div>
+                        </div>
+                        ${clickable ? `<span class="activity-item__arrow">→</span>` : ''}
+                      ${tagClose}
+                    `;
+                  })
                   .join('')
               : `<p class="text-muted">Ancora nessuna attività registrata.</p>`
           }
@@ -786,7 +937,6 @@ function renderDashboard() {
   `;
 
   document.getElementById('dash-go-cash')?.addEventListener('click', () => navigateTo('cash'));
-  document.getElementById('dash-new-mov')?.addEventListener('click', () => openMovementModal());
   document.getElementById('dash-all-events')?.addEventListener('click', () => navigateTo('events'));
   document.getElementById('dash-all-tasks')?.addEventListener('click', () => navigateTo('tasks'));
   document.getElementById('dash-add-event')?.addEventListener('click', () => navigateTo('events'));
@@ -794,6 +944,13 @@ function renderDashboard() {
 
   container.querySelectorAll('[data-dash-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => toggleTaskCompletion(btn.dataset.dashToggle));
+  });
+
+  container.querySelectorAll('[data-activity-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const log = visibleLogs[Number(btn.dataset.activityIdx)];
+      handleActivityClick(log);
+    });
   });
 }
 
@@ -816,7 +973,6 @@ function renderCash() {
           <span class="btn-progress__spinner"></span>
           <span class="btn-progress__check">✓</span>
         </button>
-        
       </div>
     </div>
 
@@ -845,8 +1001,6 @@ function renderCash() {
     <div id="cash-subview"></div>
   `;
 
-  document.getElementById('cash-new-mov')?.addEventListener('click', () => openMovementModal());
-  document.getElementById('cash-new-reimb')?.addEventListener('click', () => openReimbursementModal());
   document.getElementById('cash-export-csv')?.addEventListener('click', (e) => exportCashCsv(e.currentTarget));
 
   container.querySelectorAll('#cash-subtab-switch .segmented__btn').forEach((btn) => {
@@ -1277,22 +1431,47 @@ function openMovementModal(editId = null, prefill = null) {
         try {
           await runButtonProgress(submitBtn, async () => {
             if (existing) {
+              const changes = [];
+              if (existing.tipo !== currentType) changes.push(`Tipo: ${existing.tipo} → ${currentType}`);
+              if (round2(existing.importo) !== importo) changes.push(`Importo: ${formatCurrency(existing.importo)} → ${formatCurrency(importo)}`);
+              if (existing.causale !== causale) changes.push(`Causale: "${existing.causale}" → "${causale}"`);
+              if ((existing.categoria || 'Altro') !== categoria) changes.push(`Tag: ${existing.categoria || 'Altro'} → ${categoria}`);
+              if (existing.data !== dataVal) changes.push(`Data: ${formatDate(existing.data)} → ${formatDate(dataVal)}`);
+              if ((existing.event_id || null) !== event_id) {
+                const evName = event_id ? getEventById(event_id)?.titolo || 'Evento' : 'Nessuno';
+                changes.push(`Evento: ${evName}`);
+              }
+
               const { error } = await supabase
                 .from('cash_movements')
                 .update({ tipo: currentType, importo, data: dataVal, causale, categoria, event_id })
                 .eq('id', existing.id);
               if (error) throw error;
-              await logActivity({ azione: 'ha modificato movimento', dettaglio: `${causale} (${formatCurrency(importo)})`, modulo: 'cassa', utente: state.profile.nome });
+
+              if (changes.length) {
+                await logActivity({
+                  azione: 'ha modificato movimento',
+                  dettaglio: formatLogDetail(causale, changes),
+                  modulo: 'cassa',
+                  utente: state.profile.nome,
+                  target_id: existing.id,
+                  target_subtab: 'movements',
+                });
+              }
             } else {
-              const { error } = await supabase
+              const { data: created, error } = await supabase
                 .from('cash_movements')
-                .insert([{ tipo: currentType, importo, data: dataVal, causale, categoria, event_id, creato_da: state.profile.nome }]);
+                .insert([{ tipo: currentType, importo, data: dataVal, causale, categoria, event_id, creato_da: state.profile.nome }])
+                .select()
+                .single();
               if (error) throw error;
               await logActivity({
                 azione: currentType === 'entrata' ? 'ha registrato entrata' : 'ha registrato uscita',
                 dettaglio: `${currentType === 'entrata' ? '+' : '-'}${formatCurrency(importo)} · ${causale}`,
                 modulo: 'cassa',
                 utente: state.profile.nome,
+                target_id: created?.id,
+                target_subtab: 'movements',
               });
             }
           });
@@ -1380,6 +1559,13 @@ function openReimbursementModal(editId = null, prefill = null) {
         try {
           await runButtonProgress(submitBtn, async () => {
             if (existing) {
+              const changes = [];
+              if (existing.membro !== membro) changes.push(`Membro: ${existing.membro} → ${membro}`);
+              if (round2(existing.importo_totale) !== importo_totale) changes.push(`Importo: ${formatCurrency(existing.importo_totale)} → ${formatCurrency(importo_totale)}`);
+              if (existing.causale !== causale) changes.push(`Causale: "${existing.causale}" → "${causale}"`);
+              if ((existing.categoria || 'Altro') !== categoria) changes.push(`Tag: ${existing.categoria || 'Altro'} → ${categoria}`);
+              if (existing.data !== dataVal) changes.push(`Data: ${formatDate(existing.data)} → ${formatDate(dataVal)}`);
+
               const paid = Number(existing.importo_saldato) || 0;
               const stato = paid >= importo_totale - 0.005 ? 'saldato' : paid > 0 ? 'parziale' : 'aperto';
               const { error } = await supabase
@@ -1387,13 +1573,32 @@ function openReimbursementModal(editId = null, prefill = null) {
                 .update({ membro, importo_totale, causale, categoria, data: dataVal, event_id, stato })
                 .eq('id', existing.id);
               if (error) throw error;
-              await logActivity({ azione: 'ha modificato anticipo', dettaglio: `${membro} · ${causale}`, modulo: 'rimborsi', utente: state.profile.nome });
+
+              if (changes.length) {
+                await logActivity({
+                  azione: 'ha modificato anticipo',
+                  dettaglio: formatLogDetail(`${membro} · ${causale}`, changes),
+                  modulo: 'rimborsi',
+                  utente: state.profile.nome,
+                  target_id: existing.id,
+                  target_subtab: 'reimbursements',
+                });
+              }
             } else {
-              const { error } = await supabase
+              const { data: created, error } = await supabase
                 .from('reimbursements')
-                .insert([{ membro, importo_totale, causale, categoria, data: dataVal, event_id, creato_da: state.profile.nome }]);
+                .insert([{ membro, importo_totale, causale, categoria, data: dataVal, event_id, creato_da: state.profile.nome }])
+                .select()
+                .single();
               if (error) throw error;
-              await logActivity({ azione: 'ha segnato anticipo', dettaglio: `${membro} +${formatCurrency(importo_totale)} (${causale})`, modulo: 'rimborsi', utente: state.profile.nome });
+              await logActivity({
+                azione: 'ha segnato anticipo',
+                dettaglio: `${membro} +${formatCurrency(importo_totale)} (${causale})`,
+                modulo: 'rimborsi',
+                utente: state.profile.nome,
+                target_id: created?.id,
+                target_subtab: 'reimbursements',
+              });
             }
           });
           closeModal();
@@ -1536,9 +1741,11 @@ function openSettleModal(reimbId) {
 
             await logActivity({
               azione: modalita === 'cassa' ? 'ha rimborsato da cassa' : 'ha compensato',
-              dettaglio: `${r.membro} · ${formatCurrency(importo)} (${r.causale})`,
+              dettaglio: formatLogDetail(`${r.membro} · ${r.causale}`, [`Importo: ${formatCurrency(importo)}`, nota ? `Nota: ${nota}` : '']),
               modulo: 'rimborsi',
               utente: state.profile.nome,
+              target_id: r.id,
+              target_subtab: 'reimbursements',
             });
           });
 
@@ -1585,7 +1792,7 @@ async function exportCashCsv(btn) {
 }
 
 /* ==========================================================================
-   MODULE 3 — EVENTI & NOTE (SENZA P&L AUTOMATICO)
+   MODULE 3 — EVENTI & NOTE
    ========================================================================== */
 function renderEvents() {
   const container = document.getElementById('view-events');
@@ -1615,9 +1822,7 @@ function renderEvents() {
           ? filtered
               .map((ev) => {
                 const st = EVENT_STATUSES[ev.stato] || EVENT_STATUSES.in_organizzazione;
-                const linkedTasks = state.tasks.filter((t) => t.event_id === ev.id);
-                const openLinked = linkedTasks.filter((t) => !t.completato).length;
-                const linksCount = Array.isArray(ev.link_utili) ? ev.link_utili.length : 0;
+                const links = Array.isArray(ev.link_utili) ? ev.link_utili : [];
 
                 return `
                   <article class="card card--interactive" data-open-event="${ev.id}" style="cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
@@ -1635,12 +1840,23 @@ function renderEvents() {
                       }
                     </div>
 
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:0.78rem;">
-                      <div style="display:flex;gap:8px;">
-                        <span class="badge">${openLinked} task aperti</span>
-                        ${linksCount ? `<span class="badge">${linksCount} link</span>` : ''}
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--border-subtle);font-size:0.78rem;">
+                      <div class="event-links-bar">
+                        ${
+                          links.length
+                            ? links
+                                .map(
+                                  (l) => `
+                                  <a class="event-link-pill" href="${escapeHtml(sanitizeUrl(l.url))}" target="_blank" rel="noopener noreferrer">
+                                    ${escapeHtml(l.label || 'Link')} ↗
+                                  </a>
+                                `
+                                )
+                                .join('')
+                            : `<span class="text-muted" style="font-size:0.75rem;">Nessun link</span>`
+                        }
                       </div>
-                      <span style="color:var(--neon);font-weight:600;">Apri dossier →</span>
+                      <span style="color:var(--neon);font-weight:600;margin-left:auto;">Apri dossier →</span>
                     </div>
                   </article>
                 `;
@@ -1656,8 +1872,6 @@ function renderEvents() {
     </div>
   `;
 
-  document.getElementById('events-new-btn')?.addEventListener('click', () => openEventFormModal());
-
   container.querySelectorAll('[data-ev-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.eventStatusFilter = btn.dataset.evFilter;
@@ -1666,7 +1880,10 @@ function renderEvents() {
   });
 
   container.querySelectorAll('[data-open-event]').forEach((card) => {
-    card.addEventListener('click', () => openEventDossierModal(card.dataset.openEvent));
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      openEventDossierModal(card.dataset.openEvent);
+    });
   });
 }
 
@@ -1709,6 +1926,20 @@ function openEventFormModal(editId = null) {
           </div>
         </div>
 
+        ${
+          !existing
+            ? `
+            <div class="field">
+              <label class="field__label">Link utile (opzionale — es. Xceed, Drive, Liste)</label>
+              <div class="form-grid-2">
+                <input id="ev-link-label" type="text" class="input" placeholder="Nome (es. Xceed)" />
+                <input id="ev-link-url" type="text" class="input" placeholder="https://..." />
+              </div>
+            </div>
+          `
+            : ''
+        }
+
         <div class="field">
           <label class="field__label" for="ev-note">Note operative iniziali</label>
           <textarea id="ev-note" class="textarea" placeholder="Line-up, accordi locale, logistica...">${escapeHtml(existing?.note || '')}</textarea>
@@ -1734,17 +1965,46 @@ function openEventFormModal(editId = null) {
         };
         if (!payload.titolo || !payload.data) return;
 
+        let initialLinks = [];
+        if (!existing) {
+          const rawUrl = body.querySelector('#ev-link-url')?.value || '';
+          const rawLabel = body.querySelector('#ev-link-label')?.value || '';
+          const cleanUrl = sanitizeUrl(rawUrl);
+          if (cleanUrl) {
+            initialLinks = [{ label: inferLinkLabel(cleanUrl, rawLabel), url: cleanUrl }];
+          }
+        }
+
         const submitBtn = body.querySelector('#ev-submit');
         try {
           await runButtonProgress(submitBtn, async () => {
             if (existing) {
               const { error } = await supabase.from('events').update(payload).eq('id', existing.id);
               if (error) throw error;
-              await logActivity({ azione: 'ha aggiornato serata', dettaglio: payload.titolo, modulo: 'eventi', utente: state.profile.nome });
+              await logActivity({
+                azione: 'ha aggiornato serata',
+                dettaglio: payload.titolo,
+                modulo: 'eventi',
+                utente: state.profile.nome,
+                target_id: existing.id,
+              });
             } else {
-              const { error } = await supabase.from('events').insert([{ ...payload, creato_da: state.profile.nome }]);
+              const { data: created, error } = await supabase
+                .from('events')
+                .insert([{ ...payload, link_utili: initialLinks, creato_da: state.profile.nome }])
+                .select()
+                .single();
               if (error) throw error;
-              await logActivity({ azione: 'ha creato serata', dettaglio: `${payload.titolo} (${formatDate(payload.data)})`, modulo: 'eventi', utente: state.profile.nome });
+              const extras = [];
+              if (payload.location) extras.push(`Location: ${payload.location}`);
+              if (initialLinks.length) extras.push(`Link: ${initialLinks[0].label}`);
+              await logActivity({
+                azione: 'ha creato serata',
+                dettaglio: formatLogDetail(`${payload.titolo} (${formatDate(payload.data)})`, extras),
+                modulo: 'eventi',
+                utente: state.profile.nome,
+                target_id: created?.id,
+              });
             }
           });
           closeModal();
@@ -1763,7 +2023,6 @@ function openEventDossierModal(eventId) {
   if (!ev) return;
 
   const links = Array.isArray(ev.link_utili) ? [...ev.link_utili] : [];
-  const linkedTasks = state.tasks.filter((t) => t.event_id === ev.id);
 
   openModal({
     eyebrow: `DOSSIER SERATA · ${formatDate(ev.data, { includeYear: true }).toUpperCase()}`,
@@ -1790,7 +2049,7 @@ function openEventDossierModal(eventId) {
         </div>
 
         <div class="card" style="padding:14px;">
-          <p class="eyebrow" style="margin-bottom:10px;">LINK UTILI (DRIVE, XCEED, GRAFICHE)</p>
+          <p class="eyebrow" style="margin-bottom:10px;">LINK UTILI (XCEED, DRIVE, GRAFICHE)</p>
           <div id="dossier-links-list" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             ${
               links.length
@@ -1824,25 +2083,6 @@ function openEventDossierModal(eventId) {
           <textarea id="dossier-debrief" class="textarea" style="min-height:95px;" placeholder="Feedback affluenza, audio, gestione ingresso, miglioramenti per la prossima...">${escapeHtml(ev.debrief || '')}</textarea>
         </div>
 
-          ${
-            linkedTasks.length
-              ? linkedTasks
-                  .map(
-                    (t) => `
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-subtle);">
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <button type="button" class="check-box ${t.completato ? 'is-checked' : ''}" data-dossier-toggle-task="${t.id}">${t.completato ? '✓' : ''}</button>
-                      <span style="font-size:0.86rem;${t.completato ? 'text-decoration:line-through;color:var(--text-muted);' : ''}">${escapeHtml(t.testo)}</span>
-                    </div>
-                    <span class="badge">${t.categoria === 'acquisto' ? 'Acquisto' : 'To-Do'}</span>
-                  </div>
-                `
-                  )
-                  .join('')
-              : `<p class="text-muted" style="font-size:0.8rem;">Nessun task o acquisto collegato a questa serata.</p>`
-          }
-        </div>
-
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding-top:6px;">
           <button class="hold-btn" data-hold-action="delete-event" data-hold-id="${ev.id}" type="button">
             <span class="hold-btn__fill"></span>
@@ -1858,22 +2098,34 @@ function openEventDossierModal(eventId) {
       </div>
     `,
     onMount: (body) => {
-      const saveLinksToDb = async (updatedLinks) => {
+      const saveLinksToDb = async (updatedLinks, logInfo = null) => {
         const { error } = await supabase.from('events').update({ link_utili: updatedLinks }).eq('id', ev.id);
         if (error) throw error;
+        if (logInfo) {
+          await logActivity({
+            azione: logInfo.azione,
+            dettaglio: formatLogDetail(ev.titolo, [logInfo.diff]),
+            modulo: 'eventi',
+            utente: state.profile.nome,
+            target_id: ev.id,
+          });
+        }
         await loadAllData({ silent: true });
         openEventDossierModal(ev.id);
       };
 
       body.querySelector('#add-link-btn').addEventListener('click', async () => {
-        const label = body.querySelector('#new-link-label').value.trim();
         const url = sanitizeUrl(body.querySelector('#new-link-url').value);
-        if (!label || !url) {
-          showToast('Inserisci sia etichetta che URL valido', 'danger');
+        if (!url) {
+          showToast('Inserisci un URL valido', 'danger');
           return;
         }
+        const label = inferLinkLabel(url, body.querySelector('#new-link-label').value);
         try {
-          await saveLinksToDb([...links, { label, url }]);
+          await saveLinksToDb([...links, { label, url }], {
+            azione: 'ha aggiunto un link',
+            diff: `Link aggiunto: ${label}`,
+          });
           showToast('Link aggiunto al dossier', 'income');
         } catch (err) {
           showToast(err.message || 'Errore salvataggio link', 'danger');
@@ -1883,9 +2135,13 @@ function openEventDossierModal(eventId) {
       body.querySelectorAll('[data-remove-link]').forEach((btn) => {
         btn.addEventListener('click', async () => {
           const idx = Number(btn.dataset.removeLink);
+          const removed = links[idx];
           const next = links.filter((_, i) => i !== idx);
           try {
-            await saveLinksToDb(next);
+            await saveLinksToDb(next, {
+              azione: 'ha rimosso un link',
+              diff: `Link rimosso: ${removed?.label || 'Link'}`,
+            });
             showToast('Link rimosso', 'neon');
           } catch (err) {
             showToast(err.message || 'Errore rimozione link', 'danger');
@@ -1901,13 +2157,41 @@ function openEventDossierModal(eventId) {
           note: body.querySelector('#dossier-note').value,
           debrief: body.querySelector('#dossier-debrief').value,
         };
+
+        const changes = [];
+        if ((ev.location || '') !== payload.location) {
+          changes.push(`Location: ${payload.location || 'rimossa'}`);
+        }
+        if ((ev.orario || '') !== payload.orario) {
+          changes.push(`Orario: ${payload.orario || 'rimosso'}`);
+        }
+        if (ev.stato !== payload.stato) {
+          const oldLbl = EVENT_STATUSES[ev.stato]?.label || ev.stato;
+          const newLbl = EVENT_STATUSES[payload.stato]?.label || payload.stato;
+          changes.push(`Stato: ${oldLbl} → ${newLbl}`);
+        }
+        if ((ev.note || '') !== payload.note) {
+          changes.push(`Note: "${snippet(payload.note)}"`);
+        }
+        if ((ev.debrief || '') !== payload.debrief) {
+          changes.push(`Debrief: "${snippet(payload.debrief)}"`);
+        }
+
         try {
           await runButtonProgress(e.currentTarget, async () => {
             const { error } = await supabase.from('events').update(payload).eq('id', ev.id);
             if (error) throw error;
-            await logActivity({ azione: 'ha aggiornato il dossier', dettaglio: ev.titolo, modulo: 'eventi', utente: state.profile.nome });
+            if (changes.length) {
+              await logActivity({
+                azione: 'ha modificato il dossier',
+                dettaglio: formatLogDetail(ev.titolo, changes),
+                modulo: 'eventi',
+                utente: state.profile.nome,
+                target_id: ev.id,
+              });
+            }
           });
-          showToast('Dossier salvato', 'income');
+          showToast(changes.length ? 'Dossier salvato' : 'Nessuna modifica da salvare', 'income');
           await loadAllData({ silent: true });
         } catch (err) {
           showToast(err.message || 'Errore salvataggio dossier', 'danger');
@@ -1943,7 +2227,6 @@ function renderTasks() {
         <p class="eyebrow">OPERATIONS · CHECKLIST</p>
         <h1 class="h1">To-Do &amp; Acquisti</h1>
       </div>
-     
     </div>
 
     <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;">
@@ -2028,8 +2311,6 @@ function renderTasks() {
       }
     </div>
   `;
-
-  document.getElementById('tasks-new-btn')?.addEventListener('click', () => openTaskModal(state.tasksSubTab));
 
   container.querySelectorAll('#tasks-subtab-switch .segmented__btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2133,21 +2414,48 @@ function openTaskModal(defaultCategory = 'todo', editId = null, prefillEventId =
         try {
           await runButtonProgress(submitBtn, async () => {
             if (existing) {
+              const changes = [];
+              if (existing.categoria !== categoria) changes.push(`Lista: ${categoria === 'acquisto' ? 'Da Comprare' : 'To-Do'}`);
+              if (existing.testo !== testo) changes.push(`Testo: "${snippet(testo)}"`);
+              if ((existing.assegnato_a || '') !== assegnato_a) changes.push(`Assegnato: ${assegnato_a || 'nessuno'}`);
+              if ((existing.scadenza || null) !== scadenza) changes.push(`Scadenza: ${scadenza ? formatDate(scadenza) : 'rimossa'}`);
+              if ((existing.budget_stimato ?? null) !== budget_stimato) {
+                changes.push(`Budget: ${budget_stimato !== null ? formatCurrency(budget_stimato) : 'rimosso'}`);
+              }
+
               const { error } = await supabase
                 .from('tasks')
                 .update({ categoria, testo, assegnato_a, scadenza, budget_stimato, event_id })
                 .eq('id', existing.id);
               if (error) throw error;
+
+              if (changes.length) {
+                await logActivity({
+                  azione: categoria === 'acquisto' ? 'ha modificato acquisto' : 'ha modificato task',
+                  dettaglio: formatLogDetail(testo, changes),
+                  modulo: 'operatività',
+                  utente: state.profile.nome,
+                  target_id: existing.id,
+                  target_subtab: categoria,
+                });
+              }
             } else {
-              const { error } = await supabase
+              const { data: created, error } = await supabase
                 .from('tasks')
-                .insert([{ categoria, testo, assegnato_a, scadenza, budget_stimato, event_id, creato_da: state.profile.nome }]);
+                .insert([{ categoria, testo, assegnato_a, scadenza, budget_stimato, event_id, creato_da: state.profile.nome }])
+                .select()
+                .single();
               if (error) throw error;
+              const extras = [];
+              if (assegnato_a) extras.push(`Per: ${assegnato_a}`);
+              if (budget_stimato !== null) extras.push(`Budget: ~${formatCurrency(budget_stimato)}`);
               await logActivity({
                 azione: categoria === 'acquisto' ? 'ha aggiunto da comprare' : 'ha aggiunto task',
-                dettaglio: testo,
+                dettaglio: formatLogDetail(testo, extras),
                 modulo: 'operatività',
                 utente: state.profile.nome,
+                target_id: created?.id,
+                target_subtab: categoria,
               });
             }
           });
@@ -2177,7 +2485,14 @@ async function toggleTaskCompletion(taskId, { reopenEventId = null } = {}) {
     const { error } = await supabase.from('tasks').update({ completato: nextState }).eq('id', task.id);
     if (error) throw error;
     if (nextState) {
-      await logActivity({ azione: 'ha completato', dettaglio: task.testo, modulo: 'operatività', utente: state.profile.nome });
+      await logActivity({
+        azione: 'ha completato',
+        dettaglio: task.testo,
+        modulo: 'operatività',
+        utente: state.profile.nome,
+        target_id: task.id,
+        target_subtab: task.categoria,
+      });
     }
     await loadAllData({ silent: true });
     if (reopenEventId) openEventDossierModal(reopenEventId);
@@ -2240,19 +2555,30 @@ function openPurchasePurchasedModal(task, reopenEventId = null) {
         try {
           await runButtonProgress(e.currentTarget, async () => {
             await completeTaskOnly();
-            const { error } = await supabase.from('cash_movements').insert([
-              {
-                tipo: 'uscita',
-                importo: amount,
-                categoria,
-                causale: task.testo,
-                data: todayISO(),
-                event_id: task.event_id || null,
-                creato_da: state.profile.nome,
-              },
-            ]);
+            const { data: created, error } = await supabase
+              .from('cash_movements')
+              .insert([
+                {
+                  tipo: 'uscita',
+                  importo: amount,
+                  categoria,
+                  causale: task.testo,
+                  data: todayISO(),
+                  event_id: task.event_id || null,
+                  creato_da: state.profile.nome,
+                },
+              ])
+              .select()
+              .single();
             if (error) throw error;
-            await logActivity({ azione: 'ha comprato (da cassa)', dettaglio: `${task.testo} · -${formatCurrency(amount)}`, modulo: 'cassa', utente: state.profile.nome });
+            await logActivity({
+              azione: 'ha comprato (da cassa)',
+              dettaglio: `${task.testo} · -${formatCurrency(amount)}`,
+              modulo: 'cassa',
+              utente: state.profile.nome,
+              target_id: created?.id,
+              target_subtab: 'movements',
+            });
           });
           closeModal();
           showToast('Spuntato e scalato dalla cassa', 'income');
@@ -2273,19 +2599,30 @@ function openPurchasePurchasedModal(task, reopenEventId = null) {
         try {
           await runButtonProgress(e.currentTarget, async () => {
             await completeTaskOnly();
-            const { error } = await supabase.from('reimbursements').insert([
-              {
-                membro: state.profile.nome,
-                importo_totale: amount,
-                categoria,
-                causale: task.testo,
-                data: todayISO(),
-                event_id: task.event_id || null,
-                creato_da: state.profile.nome,
-              },
-            ]);
+            const { data: created, error } = await supabase
+              .from('reimbursements')
+              .insert([
+                {
+                  membro: state.profile.nome,
+                  importo_totale: amount,
+                  categoria,
+                  causale: task.testo,
+                  data: todayISO(),
+                  event_id: task.event_id || null,
+                  creato_da: state.profile.nome,
+                },
+              ])
+              .select()
+              .single();
             if (error) throw error;
-            await logActivity({ azione: 'ha comprato (anticipo)', dettaglio: `${task.testo} · ${formatCurrency(amount)}`, modulo: 'rimborsi', utente: state.profile.nome });
+            await logActivity({
+              azione: 'ha comprato (anticipo)',
+              dettaglio: `${task.testo} · ${formatCurrency(amount)}`,
+              modulo: 'rimborsi',
+              utente: state.profile.nome,
+              target_id: created?.id,
+              target_subtab: 'reimbursements',
+            });
           });
           closeModal();
           showToast('Spuntato e aggiunto ai tuoi rimborsi', 'income');
@@ -2299,7 +2636,14 @@ function openPurchasePurchasedModal(task, reopenEventId = null) {
       body.querySelector('#buy-only-check').addEventListener('click', async () => {
         try {
           await completeTaskOnly();
-          await logActivity({ azione: 'ha spuntato acquisto', dettaglio: task.testo, modulo: 'operatività', utente: state.profile.nome });
+          await logActivity({
+            azione: 'ha spuntato acquisto',
+            dettaglio: task.testo,
+            modulo: 'operatività',
+            utente: state.profile.nome,
+            target_id: task.id,
+            target_subtab: 'acquisto',
+          });
           closeModal();
           showToast('Acquisto segnato come preso', 'neon');
           await loadAllData({ silent: true });
@@ -2326,7 +2670,6 @@ function renderIdeas() {
         <p class="eyebrow">CREATIVE BOARD · TEAM VOTES</p>
         <h1 class="h1">Bacheca Idee</h1>
       </div>
-     
     </div>
 
     <div class="chip-bar" style="margin-bottom:18px;">
@@ -2344,7 +2687,7 @@ function renderIdeas() {
                 const votes = Array.isArray(idea.voti) ? idea.voti : [];
                 const hasVoted = votes.includes(myName);
                 return `
-                  <article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
+                  <article class="card" data-idea-id="${idea.id}" style="display:flex;flex-direction:column;justify-content:space-between;gap:14px;">
                     <div>
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
                         <span class="badge badge--neon">${escapeHtml(idea.tag || 'Format')}</span>
@@ -2381,8 +2724,6 @@ function renderIdeas() {
       }
     </div>
   `;
-
-  document.getElementById('ideas-new-btn')?.addEventListener('click', () => openIdeaModal());
 
   container.querySelectorAll('[data-idea-tag]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2447,14 +2788,37 @@ function openIdeaModal(editId = null) {
         try {
           await runButtonProgress(submitBtn, async () => {
             if (existing) {
+              const changes = [];
+              if (existing.titolo !== titolo) changes.push(`Titolo: "${existing.titolo}" → "${titolo}"`);
+              if ((existing.tag || 'Format') !== tag) changes.push(`Tag: ${existing.tag || 'Format'} → ${tag}`);
+              if ((existing.testo || '').trim() !== testo) changes.push(`Dettagli: "${snippet(testo)}"`);
+
               const { error } = await supabase.from('ideas').update({ titolo, tag, testo }).eq('id', existing.id);
               if (error) throw error;
+
+              if (changes.length) {
+                await logActivity({
+                  azione: 'ha modificato idea',
+                  dettaglio: formatLogDetail(titolo, changes),
+                  modulo: 'idee',
+                  utente: state.profile.nome,
+                  target_id: existing.id,
+                });
+              }
             } else {
-              const { error } = await supabase
+              const { data: created, error } = await supabase
                 .from('ideas')
-                .insert([{ titolo, tag, testo, voti: [state.profile.nome], creato_da: state.profile.nome }]);
+                .insert([{ titolo, tag, testo, voti: [state.profile.nome], creato_da: state.profile.nome }])
+                .select()
+                .single();
               if (error) throw error;
-              await logActivity({ azione: 'ha proposto un\'idea', dettaglio: titolo, modulo: 'idee', utente: state.profile.nome });
+              await logActivity({
+                azione: 'ha proposto un\'idea',
+                dettaglio: formatLogDetail(titolo, [testo ? snippet(testo) : '']),
+                modulo: 'idee',
+                utente: state.profile.nome,
+                target_id: created?.id,
+              });
             }
           });
           closeModal();
@@ -2548,7 +2912,14 @@ async function handleHoldConfirmed({ action, id, extra }) {
       const newStatus = newPaid <= 0.005 ? 'aperto' : newPaid >= Number(reimb.importo_totale) - 0.005 ? 'saldato' : 'parziale';
       await supabase.from('reimbursements').update({ importo_saldato: newPaid, stato: newStatus }).eq('id', reimb.id);
 
-      await logActivity({ azione: 'ha annullato rimborso', dettaglio: `${reimb.membro} · ${formatCurrency(payment.importo)}`, modulo: 'rimborsi', utente: state.profile.nome });
+      await logActivity({
+        azione: 'ha annullato rimborso',
+        dettaglio: `${reimb.membro} · ${formatCurrency(payment.importo)}`,
+        modulo: 'rimborsi',
+        utente: state.profile.nome,
+        target_id: reimb.id,
+        target_subtab: 'reimbursements',
+      });
       showToast('Rimborso annullato e saldo riallineato', 'danger');
     } else if (action === 'delete-event') {
       const ev = state.events.find((e) => e.id === id);
@@ -2641,14 +3012,12 @@ function openProfileModal() {
         const submitBtn = body.querySelector('#profile-save-btn');
         try {
           await runButtonProgress(submitBtn, async () => {
-            // 1. Aggiorna il profilo
             const { error: profErr } = await supabase
               .from('profiles')
               .update({ nome: newName })
               .eq('id', state.user.id);
             if (profErr) throw profErr;
 
-            // 2. Aggiorna lo storico su tutte le tabelle per non sdoppiare nomi e rimborsi
             const updates = await Promise.all([
               supabase.from('events').update({ creato_da: newName }).eq('creato_da', oldName),
               supabase.from('cash_movements').update({ creato_da: newName }).eq('creato_da', oldName),
@@ -2664,7 +3033,6 @@ function openProfileModal() {
             const firstErr = updates.find((r) => r.error)?.error;
             if (firstErr) throw firstErr;
 
-            // 3. Aggiorna anche il nome dentro l'array voti delle idee
             const { data: votedIdeas, error: ideasErr } = await supabase
               .from('ideas')
               .select('id, voti')
