@@ -497,9 +497,27 @@ function initChromeBindings() {
   };
   document.getElementById('quick-add-btn')?.addEventListener('click', handleQuickAdd);
 
-  // Global Instant Search
+  // Global Instant Search (Desktop + Lente espandibile Mobile)
+  const topbarEl = document.querySelector('.topbar');
   const searchInput = document.getElementById('global-search');
   const searchDropdown = document.getElementById('search-results');
+
+  const closeMobileSearch = () => {
+    topbarEl?.classList.remove('is-search-open');
+    searchDropdown?.classList.add('is-hidden');
+  };
+
+  document.getElementById('mobile-search-toggle')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    topbarEl?.classList.add('is-search-open');
+    vibrate(8);
+    setTimeout(() => searchInput?.focus(), 40);
+  });
+
+  document.getElementById('mobile-search-close')?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    closeMobileSearch();
+  });
 
   searchInput?.addEventListener('input', () => {
     const q = searchInput.value.trim().toLowerCase();
@@ -511,9 +529,13 @@ function initChromeBindings() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!e.target.closest('.search-wrap')) {
-      searchDropdown?.classList.add('is-hidden');
+    if (!e.target.closest('.search-wrap') && !e.target.closest('#mobile-search-toggle')) {
+      closeMobileSearch();
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobileSearch();
   });
 }
 
@@ -538,18 +560,18 @@ function refreshCarouselData() {
   carousel.setItems([
     {
       route: 'dashboard',
-      eyebrow: 'CONTROL ROOM',
+      eyebrow: 'PANORAMICA',
       title: 'Quadro Generale',
       desc: 'Saldi live, prossimo evento, task urgenti e feed attività del team in tempo reale.',
       metricLabel: 'Disponibile netto',
       metricValue: formatCurrency(saldoCassa - daRimborsare),
-      metricClass: saldoCassa - daRimborsare >= 0 ? 'text-income' : 'text-danger',
+      metricClass: saldoCassa - daRimborsare >= 0 ? '' : 'text-danger',
       sensitive: true,
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
     },
     {
       route: 'cash',
-      eyebrow: 'FINANCE LEDGER',
+      eyebrow: 'CONTABILITÀ',
       title: 'Cassa & Rimborsi',
       desc: 'Saldo unico, movimenti per tag, anticipi del team, rimborsi parziali e compensazioni.',
       metricLabel: 'Saldo in cassa',
@@ -560,7 +582,7 @@ function refreshCarouselData() {
     },
     {
       route: 'events',
-      eyebrow: 'NIGHT CALENDAR',
+      eyebrow: 'CALENDARIO',
       title: 'Eventi & Note',
       desc: 'Calendario serate, dossier operativi, link utili e debrief post-serata del collettivo.',
       metricLabel: 'Prossima data',
@@ -571,7 +593,7 @@ function refreshCarouselData() {
     },
     {
       route: 'tasks',
-      eyebrow: 'OPERATIONS',
+      eyebrow: 'OPERATIVITÀ',
       title: 'To-Do & Acquisti',
       desc: 'Checklist operative assegnate e lista materiale da comprare collegata alla cassa.',
       metricLabel: 'Voci aperte',
@@ -582,7 +604,7 @@ function refreshCarouselData() {
     },
     {
       route: 'ideas',
-      eyebrow: 'CREATIVE BOARD',
+      eyebrow: 'BACHECA CREATIVA',
       title: 'Bacheca Idee',
       desc: 'Spazio per format, location, comunicazione e merch con sistema voti del team.',
       metricLabel: 'Idee salvate',
@@ -707,6 +729,7 @@ function renderGlobalSearchResults(q, dropdown, input) {
         const item = results[Number(btn.dataset.searchIdx)];
         dropdown.classList.add('is-hidden');
         input.value = '';
+        document.querySelector('.topbar')?.classList.remove('is-search-open');
         item?.onClick?.();
       });
     });
@@ -866,25 +889,25 @@ function renderDashboard() {
         <h1 class="h1">Quadro Generale</h1>
       </div>
       <div class="page-header__actions">
-        <button class="btn btn--secondary btn--sm" id="dash-go-cash" type="button">Apri Cassa</button>
+        <button class="btn btn--secondary btn--sm desktop-only" id="dash-go-cash" type="button">Apri Cassa</button>
       </div>
     </div>
 
     <div class="kpi-grid">
       <div class="kpi-card">
-        <p class="eyebrow">SALDO IN CASSA (UNICO)</p>
+        <p class="eyebrow">SALDO CASSA </p>
         <div class="kpi-card__value sensitive-amount ${saldoCassa >= 0 ? 'text-income' : 'text-danger'}">${formatCurrency(saldoCassa)}</div>
         <p class="kpi-card__sub">${state.cashMovements.length} movimenti registrati</p>
       </div>
 
       <div class="kpi-card">
-        <p class="eyebrow">DA RIMBORSARE AL TEAM</p>
+        <p class="eyebrow">DA RIMBORSARE</p>
         <div class="kpi-card__value sensitive-amount ${daRimborsare > 0 ? 'text-warning' : ''}">${formatCurrency(daRimborsare)}</div>
         <p class="kpi-card__sub">${openReimbsCount} anticipi aperti o parziali</p>
       </div>
 
       <div class="kpi-card kpi-card--highlight">
-        <p class="eyebrow">DISPONIBILE NETTO REALE</p>
+        <p class="eyebrow">DISPONIBILE NETTO </p>
         <div class="kpi-card__value sensitive-amount ${disponibileNetto >= 0 ? '' : 'text-danger'}">${formatCurrency(disponibileNetto)}</div>
         <p class="kpi-card__sub">Cassa reale meno anticipi da saldare</p>
       </div>
@@ -1010,7 +1033,7 @@ function renderCash() {
   container.innerHTML = `
     <div class="page-header">
       <div>
-        <p class="eyebrow">FINANCE LEDGER · SALDO UNICO</p>
+        <p class="eyebrow">CONTABILITÀ · SALDO UNICO</p>
         <h1 class="h1">Cassa &amp; Rimborsi</h1>
       </div>
       <div class="page-header__actions">
@@ -1028,7 +1051,7 @@ function renderCash() {
         <div class="kpi-card__value sensitive-amount ${saldoCassa >= 0 ? 'text-income' : 'text-danger'}">${formatCurrency(saldoCassa)}</div>
       </div>
       <div class="kpi-card">
-        <p class="eyebrow">ANTICIPI DA SALDARE</p>
+        <p class="eyebrow">DA RIMBORSARE</p>
         <div class="kpi-card__value sensitive-amount text-warning">${formatCurrency(daRimborsare)}</div>
       </div>
       <div class="kpi-card kpi-card--highlight">
@@ -1039,8 +1062,8 @@ function renderCash() {
 
     <div style="margin-bottom:18px;">
       <div class="segmented" id="cash-subtab-switch">
-        <button class="segmented__btn ${state.cashSubTab === 'movements' ? 'is-active' : ''}" data-subtab="movements" type="button">Movimenti Cassa (${state.cashMovements.length})</button>
-        <button class="segmented__btn ${state.cashSubTab === 'reimbursements' ? 'is-active' : ''}" data-subtab="reimbursements" type="button">Anticipi &amp; Rimborsi (${state.reimbursements.filter((r) => r.stato !== 'saldato').length} aperti)</button>
+       <button class="segmented__btn ${state.cashSubTab === 'movements' ? 'is-active' : ''}" data-subtab="movements" type="button">Movimenti (${state.cashMovements.length})</button>
+      <button class="segmented__btn ${state.cashSubTab === 'reimbursements' ? 'is-active' : ''}" data-subtab="reimbursements" type="button">Rimborsi (${state.reimbursements.filter((r) => r.stato !== 'saldato').length})</button> 
       </div>
     </div>
 
@@ -1858,7 +1881,7 @@ function renderEvents() {
   container.innerHTML = `
     <div class="page-header">
       <div>
-        <p class="eyebrow">NIGHT CALENDAR · DOSSIER</p>
+        <p class="eyebrow">CALENDARIO SERATE · DOSSIER</p>
         <h1 class="h1">Eventi &amp; Note</h1>
       </div>
     </div>
@@ -1922,7 +1945,13 @@ function renderEvents() {
           : `
             <div class="empty-state" style="grid-column:1/-1;">
               <div class="empty-state__square"></div>
-              <p class="text-muted">Nessun evento in questa vista.</p>
+             <p class="text-muted">
+              ${
+                state.eventStatusFilter === 'active' && closedEvents.length
+                  ? `Nessuna serata in programma. Premi <strong>+</strong> per crearne una o apri <strong>Concluso (${closedEvents.length})</strong>.`
+                  : 'Nessun evento in questa vista. Premi <strong>+</strong> in alto per aggiungerne uno.'
+              }
+            </p>
             </div>
           `
       }
@@ -2362,7 +2391,7 @@ function renderTasks() {
           : `
             <div class="empty-state">
               <div class="empty-state__square"></div>
-              <p class="text-muted">${state.tasksSubTab === 'todo' ? 'Nessun To-Do in questa vista.' : 'Lista acquisti vuota.'}</p>
+             <p class="text-muted">${state.tasksSubTab === 'todo' ? 'Nessun To-Do in questa vista. Premi <strong>+</strong> per aggiungerne uno.' : 'Lista acquisti vuota. Premi <strong>+</strong> per aggiungere materiale.'}</p>
             </div>
           `
       }
@@ -2775,7 +2804,7 @@ function renderIdeas() {
           : `
             <div class="empty-state" style="grid-column:1/-1;">
               <div class="empty-state__square"></div>
-              <p class="text-muted">Nessuna idea salvata con questo tag.</p>
+              <p class="text-muted">Nessuna idea con questo tag. Premi <strong>+</strong> in alto per proporne una.</p>
             </div>
           `
       }

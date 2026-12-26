@@ -2,12 +2,12 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MAGARI. HUB</title>
 
   <!-- PWA & Mobile Native Meta -->
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#050507" />
+  <meta name="theme-color" content="#070709" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="MAGARI." />
@@ -131,8 +131,9 @@
         <button id="launcher-privacy-btn" class="icon-btn toggle-squash" type="button" title="Nascondi cifre" aria-label="Attiva o disattiva modalità privacy">
           <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
           <svg class="icon-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.4 5.2A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.3 4.3"/><path d="M6.6 6.6C4 8.3 2 12 2 12s3.5 7 10 7a10.2 10.2 0 0 0 4.4-1"/></svg>
-        
-<!-- Lista a tendina membri del team -->
+        </button>
+
+        <!-- Lista a tendina membri del team -->
         <div id="team-dropdown" class="team-dropdown">
           <button id="team-dropdown-btn" class="user-chip user-chip--btn team-dropdown__trigger" type="button" aria-expanded="false" aria-haspopup="true" title="Membri del team">
             <svg class="team-dropdown__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -143,7 +144,6 @@
           <div id="team-dropdown-menu" class="team-dropdown__menu glass-panel is-hidden" role="menu"></div>
         </div>
 
-        </button>
         <button id="launcher-profile-btn" class="user-chip user-chip--btn" type="button" title="Modifica il tuo nome">
           <span class="user-chip__dot"></span>
           <span id="launcher-user-name">Team</span>
@@ -152,7 +152,7 @@
     </header>
 
     <div class="launcher-intro">
-      <p class="eyebrow">SELECT MODULE · LIVE SYNC</p>
+      <p class="eyebrow">MENU PRINCIPALE · LIVE SYNC</p>
       <h1 class="launcher-title">Dove vuoi entrare?</h1>
     </div>
 
@@ -173,7 +173,10 @@
       </button>
     </div>
 
-    <p class="launcher-hint">Scorri o usa le frecce · Tocca la card centrale per entrare</p>
+    <p class="carousel-hint">
+          <span class="desktop-only">Scorri o usa le frecce · Tocca la card centrale per entrare</span>
+          <span class="mobile-only">Scorri · Tocca la card per entrare</span>
+        </p>
   </section>
 
   <!-- =========================================================
@@ -244,10 +247,19 @@
         <div class="search-wrap">
           <svg class="search-wrap__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input id="global-search" type="search" class="search-input" placeholder="Cerca movimenti, eventi, task, idee..." autocomplete="off" />
+          <button id="mobile-search-close" class="icon-btn icon-btn--sm mobile-only search-close-btn" type="button" aria-label="Chiudi ricerca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
           <div id="search-results" class="search-dropdown glass-panel is-hidden"></div>
         </div>
 
         <div class="topbar__actions">
+          
+          <!-- Mobile Search Trigger -->
+          <button id="mobile-search-toggle" class="icon-btn mobile-only" type="button" title="Cerca" aria-label="Cerca">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          </button>
+          
           <!-- Privacy Toggle (Toggle Squash) -->
           <button id="privacy-toggle" class="icon-btn toggle-squash" type="button" title="Privacy Mode (sfoca cifre)" aria-label="Attiva o disattiva modalità privacy">
             <svg class="icon-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -265,11 +277,8 @@
           <button id="mobile-profile-btn" class="icon-btn mobile-only" type="button" title="Il tuo account" aria-label="Il tuo account">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
           </button>
-          
-          <!-- Mobile Logout -->
-           <button id="logout-btn-mobile" class="icon-btn mobile-only" type="button" title="Esci" aria-label="Logout">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-          </button>
+        
+    
         </div>
       </header>
 

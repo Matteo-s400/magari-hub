@@ -1340,3 +1340,41 @@ body.privacy-mode #launcher-privacy-btn {
 .card.is-flash-highlight {
   animation: flashNeonTarget 1.8s ease-out;
 }
+
+/* ==========================================================================
+   CHIP WRAP PULITO & CONTRASTO PLACEHOLDER
+   ========================================================================== */
+.input::placeholder,
+.textarea::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.chip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow: visible;
+}
+
+@media (max-width: 640px) {
+  .chip-bar {
+    gap: 6px;
+  }
+
+  .chip-bar .chip {
+    padding: 6px 11px;
+    font-size: 0.78rem;
+  }
+
+  .segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .segmented__btn {
+    white-space: nowrap;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+  }
+}

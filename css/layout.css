@@ -672,3 +672,128 @@
     text-align: left;
   }
 }
+
+/* ==========================================================================
+   MOBILE & PWA POLISH PASS (P0 + P1 + P2)
+   ========================================================================== */
+
+/* Safe area top per PWA su iPhone con Notch / Dynamic Island */
+.auth-screen,
+.hub-launcher {
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+
+/* Header Carousel 3D: controlli uniformi e allineati */
+.launcher-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.launcher-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.launcher-header__actions .icon-btn,
+.launcher-header__actions .user-chip {
+  height: 36px;
+}
+
+.launcher-header__actions .icon-btn {
+  width: 36px;
+  padding: 0;
+}
+
+/* Mobile topbar: fix centratura SVG + ricerca espandibile */
+@media (max-width: 960px) {
+  .topbar {
+    position: sticky;
+    top: 0;
+    padding-top: env(safe-area-inset-top);
+    min-height: calc(60px + env(safe-area-inset-top));
+  }
+
+  /* Fix cascata: .mobile-only non deve rompere il centraggio di .icon-btn */
+  .icon-btn.mobile-only {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .topbar .search-wrap {
+    display: none;
+  }
+
+  .topbar.is-search-open .search-wrap {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+    height: 40px;
+    z-index: 30;
+    background: var(--bg-base, #070709);
+    border-radius: var(--radius-sm, 10px);
+    box-shadow: 0 0 0 100vmax rgba(7, 7, 9, 0.72);
+  }
+
+  .topbar.is-search-open .search-wrap input {
+    padding-right: 40px;
+  }
+
+  .search-close-btn {
+    position: absolute;
+    right: 4px;
+    width: 30px !important;
+    height: 30px !important;
+    border: none !important;
+    background: transparent !important;
+  }
+}
+
+/* Bento KPI Grid su mobile: Netto in cima, Saldo & Da Rimborsare affiancati */
+@media (max-width: 640px) {
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpi-card {
+    padding: 14px;
+  }
+
+  .kpi-card--highlight {
+    order: -1;
+    grid-column: 1 / -1;
+    padding: 16px;
+  }
+
+  .kpi-card .eyebrow {
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+  }
+
+  .kpi-card__value {
+    font-size: 1.32rem;
+    margin-top: 4px;
+  }
+
+  .kpi-card--highlight .kpi-card__value {
+    font-size: 1.72rem;
+  }
+
+  .kpi-card__sub {
+    font-size: 0.72rem;
+    margin-top: 4px;
+  }
+}
